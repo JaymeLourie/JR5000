@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Farm Data Calculator — Tru‑Test JR5000</title>
+  <style>
+    :root{
+      --bg:#0b1020;/* deep navy */
+      --card:#121833;/* indigo */
+      --ink:#e9eefb;/* off-white */
+      --ink-dim:#b9c3e6;
+      --accent:#53e0c6;/* aqua */
+      --accent-2:#ffd166;/* warm */
+      --muted:#1a234d;
+      --ok:#5ee180;
+      --warn:#ffd166;
+      --bad:#ff6b6b;
+      --ring: 0 0 0 3px rgba(83,224,198,.25);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--ink); background:linear-gradient(180deg, #070a17 0%, var(--bg) 100%);
+      line-height:1.4;
+      display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+    .app{width:100%; max-width:980px}
+    .brand{display:flex; align-items:center; gap:12px; margin-bottom:20px}
+    .brand img{height:28px}
+    .card{
+      background: radial-gradient(1200px 600px at 90% -10%, rgba(83,224,198,.12), transparent 70%), var(--card);
+      border:1px solid #1e2655; border-radius:24px; padding:22px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+    h1{font-size:clamp(22px, 2.6vw, 34px); margin:4px 0 10px}
+    .sub{color:var(--ink-dim); font-size:14px; margin-bottom:22px}
+
+    .grid{display:grid; grid-template-columns:1fr; gap:14px}
+    @media (min-width:860px){
+      .grid{grid-template-columns:1.1fr .9fr}
+    }
+
+    .panel{background:rgba(255,255,255,.02); border:1px solid #1b2350; padding:16px; border-radius:18px}
+    .panel h2{font-size:16px; margin:0 0 10px; letter-spacing:.2px; color:#dbe6ff}
+    .row{display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; margin:10px 0}
+    .row.two{grid-template-columns:1fr 1fr}
+    label{font-size:12px; color:var(--ink-dim)}
+    .field{display:flex; gap:8px; align-items:center}
+    input[type="number"], input[type="text"], select{
+      width:100%; padding:10px 12px; border-radius:12px; border:1px solid #2a3572; background:#0c1230; color:var(--ink);
+      outline:none; transition:border .15s, box-shadow .15s;
+    }
+    input[type="number"]:focus, input[type="text"]:focus, select:focus{ box-shadow:var(--ring); border-color:#3852c7 }
+    input[type="range"]{ width:100% }
+    .units{font-size:12px; color:var(--ink-dim)}
+    .presets{display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 4px}
+    .chip{border:1px solid #2a3572; background:#0c1230; color:var(--ink-dim); padding:6px 10px; border-radius:999px; cursor:pointer; font-size:12px}
+    .chip:hover{border-color:#4052a8; color:#dbe6ff}
+
+    .kpiWrap{display:grid; grid-template-columns:1fr; gap:12px}
+    @media (min-width:560px){.kpiWrap{grid-template-columns:repeat(2,1fr)}}
+    @media (min-width:960px){.kpiWrap{grid-template-columns:repeat(3,1fr)}}
+
+    .kpi{background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,0)); border:1px dashed #2a3572; border-radius:16px; padding:14px}
+    .kpi .label{font-size:12px; color:var(--ink-dim); margin-bottom:6px}
+    .kpi .value{font-size:28px; font-weight:700}
+    .kpi .delta{font-size:12px; margin-top:4px}
+    .value.ok{color:var(--ok)}
+    .value.warn{color:var(--warn)}
+
+    .foot{display:flex; flex-wrap:wrap; gap:10px; margin-top:14px}
+    button{
+      appearance:none; border:none; background:var(--accent); color:#04121a; padding:10px 14px; border-radius:12px; font-weight:700; cursor:pointer;
+      transition:transform .05s ease, box-shadow .15s ease; box-shadow:0 6px 16px rgba(83,224,198,.25);
+    }
+    button:hover{transform:translateY(-1px)}
+    button.secondary{background:#0c1230; color:#dbe6ff; border:1px solid #2a3572; box-shadow:none}
+
+    .legal{color:var(--ink-dim); font-size:11px; margin-top:10px}
+    .small{font-size:12px; color:var(--ink-dim)}
+    .shareOut{white-space:pre-wrap; background:#0c1230; border:1px solid #2a3572; border-radius:12px; padding:10px; font-size:12px; color:#dbe6ff}
+
+    .badge{display:inline-flex; gap:8px; align-items:center; background:#0c1230; border:1px solid #2a3572; padding:8px 10px; border-radius:999px; font-size:12px; color:#cfe0ff}
+    .dot{width:8px; height:8px; border-radius:999px; background:var(--accent)}
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Farm Data Calculator for Tru‑Test JR5000">
+    <div class="brand">
+      <div class="badge"><span class="dot"></span><strong>Tru‑Test JR5000</strong><span class="small">Farm Data Calculator</span></div>
+    </div>
+
+    <div class="card">
+      <h1>Turn herd size into <em>real</em> time & error savings</h1>
+      <div class="sub">Estimate how much routine weighing can improve with the JR5000. Tweak the assumptions to match your setup — then copy a summary to share.</div>
+
+      <div class="grid">
+        <!-- Inputs -->
+        <section class="panel" aria-label="Inputs">
+          <h2>Inputs</h2>
+
+          <div class="presets" aria-label="Herd presets">
+            <button class="chip" data-preset='{"herd":120,"sessions":4,"secManual":12,"secJR":8,"errManual":3,"errJR":0.8}'>Small herd</button>
+            <button class="chip" data-preset='{"herd":350,"sessions":6,"secManual":14,"secJR":9,"errManual":3,"errJR":0.7}'>Mid‑size</button>
+            <button class="chip" data-preset='{"herd":750,"sessions":8,"secManual":16,"secJR":10,"errManual":3,"errJR":0.6}'>Large</button>
+          </div>
+
+          <div class="row">
+            <label for="herd">Herd size</label>
+            <div class="field"><input id="herd" type="number" min="1" step="1" value="350" aria-describedby="herdHelp"/><span class="units">head</span></div>
+          </div>
+
+          <div class="row">
+            <label for="sessions">Weighing sessions per year</label>
+            <div class="field"><input id="sessions" type="number" min="1" step="1" value="6"/></div>
+          </div>
+
+          <div class="row two">
+            <div>
+              <label for="secManual">Avg time per animal (current)</label>
+              <div class="field"><input id="secManual" type="number" min="1" step="0.5" value="14"/><span class="units">sec</span></div>
+            </div>
+            <div>
+              <label for="secJR">Avg time per animal (with JR5000)</label>
+              <div class="field"><input id="secJR" type="number" min="1" step="0.5" value="9"/><span class="units">sec</span></div>
+            </div>
+          </div>
+
+          <div class="row two">
+            <div>
+              <label for="errManual">Manual error rate</label>
+              <div class="field"><input id="errManual" type="number" min="0" step="0.1" value="3"/><span class="units">%</span></div>
+            </div>
+            <div>
+              <label for="errJR">Estimated error rate with JR5000</label>
+              <div class="field"><input id="errJR" type="number" min="0" step="0.1" value="0.7"/><span class="units">%</span></div>
+            </div>
+          </div>
+
+          <div class="row two">
+            <div>
+              <label for="costErr">Optional: Cost per bad record</label>
+              <div class="field"><input id="costErr" type="number" min="0" step="1" value="0"/><span class="units">local currency</span></div>
+            </div>
+            <div>
+              <label for="labour">Optional: Labour cost</label>
+              <div class="field"><input id="labour" type="number" min="0" step="1" value="0"/><span class="units">per hour</span></div>
+            </div>
+          </div>
+
+          <div class="small">Assumptions are editable and for illustration only. Results are estimates, not guarantees.</div>
+        </section>
+
+        <!-- Output -->
+        <section class="panel" aria-live="polite" aria-label="Results">
+          <h2>Results</h2>
+          <div class="kpiWrap">
+            <div class="kpi">
+              <div class="label">Time saved per year</div>
+              <div class="value ok" id="timeSaved">—</div>
+              <div class="delta" id="timeDelta"></div>
+            </div>
+            <div class="kpi">
+              <div class="label">Fewer bad records</div>
+              <div class="value ok" id="errAvoided">—</div>
+              <div class="delta" id="errDelta"></div>
+            </div>
+            <div class="kpi">
+              <div class="label">Estimated money saved</div>
+              <div class="value warn" id="moneySaved">—</div>
+              <div class="delta" id="moneyDelta"></div>
+            </div>
+          </div>
+
+          <div class="foot">
+            <button id="copy">Copy shareable summary</button>
+            <button class="secondary" id="reset">Reset</button>
+          </div>
+
+          <div class="shareOut" id="shareOut" hidden></div>
+
+          <div class="legal">Numbers shown are indicative based on your inputs. For detailed advice, talk to our team.</div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id)=>document.getElementById(id);
+
+    const inputs = ["herd","sessions","secManual","secJR","errManual","errJR","costErr","labour"].map($);
+    const presetBtns = document.querySelectorAll('.chip');
+
+    function fmtHours(h){
+      const hours = Math.max(0, h);
+      if(hours < 1) return `${Math.round(hours*60)} min`;
+      const whole = Math.floor(hours);
+      const mins = Math.round((hours - whole)*60);
+      return mins? `${whole} h ${mins} min` : `${whole} h`;
+    }
+    function fmtInt(n){return Math.max(0, Math.round(n)).toLocaleString()}
+    function fmtMoney(n){
+      if(!isFinite(n) || n<=0) return '—';
+      try { return new Intl.NumberFormat(undefined,{style:'currency',currencyDisplay:'narrowSymbol',currency:'USD'}).format(n); }
+      catch(e){ return `~${Math.round(n)}` }
+    }
+
+    function calc(){
+      const herd = +$("herd").value || 0;
+      const sessions = +$("sessions").value || 0;
+      const secManual = +$("secManual").value || 0;
+      const secJR = +$("secJR").value || 0;
+      const errManual = (+$("errManual").value || 0)/100;
+      const errJR = (+$("errJR").value || 0)/100;
+      const costErr = +$("costErr").value || 0;
+      const labour = +$("labour").value || 0;
+
+      const records = herd * sessions;
+      const timeManual = records * secManual;
+      const timeJR = records * Math.min(secJR, secManual); // don't let JR be slower than manual in calc
+      const secondsSaved = Math.max(0, timeManual - timeJR);
+      const hoursSaved = secondsSaved / 3600;
+
+      const badManual = records * errManual;
+      const badJR = Math.min(records, records * errJR);
+      const avoided = Math.max(0, badManual - badJR);
+
+      const moneyFromErrors = avoided * costErr;
+      const moneyFromTime = hoursSaved * labour;
+      const moneyTotal = (moneyFromErrors || 0) + (moneyFromTime || 0);
+
+      $("timeSaved").textContent = fmtHours(hoursSaved);
+      $("timeDelta").textContent = labour>0 ? `~${fmtMoney(moneyFromTime)} in labour time` : `Based on ${fmtInt(records)} animals weighed/year`;
+      $("errAvoided").textContent = fmtInt(avoided);
+      $("errDelta").textContent = costErr>0 ? `${fmtMoney(moneyFromErrors)} avoided (bad records × cost)` : `${(errJR*100).toFixed(1)}% est. error with JR5000`;
+      $("moneySaved").textContent = fmtMoney(moneyTotal);
+      $("moneyDelta").textContent = (labour>0 || costErr>0) ? `Includes labour${labour>0?"":""}${(labour>0 && costErr>0)?" + ":""}${costErr>0?"error cost":""}` : `Add labour or error cost to estimate currency`;
+
+      // Build share text
+      const summary = [
+        `My farm’s potential with Tru‑Test JR5000:`,
+        `• Time saved: ${fmtHours(hoursSaved)}`,
+        `• Fewer bad records: ${fmtInt(avoided)}`,
+        `${(labour>0 || costErr>0)?`• Estimated savings: ${fmtMoney(moneyTotal)}`:``}`,
+        `Inputs → Herd ${fmtInt(herd)}, Sessions ${fmtInt(sessions)}, Manual ${secManual}s, JR ${secJR}s, Error ${(+$("errManual").value).toFixed(1)}%→${(+$("errJR").value).toFixed(1)}%`
+      ].filter(Boolean).join('\n');
+      $("shareOut").textContent = summary;
+    }
+
+    function reset(){
+      $("herd").value=350; $("sessions").value=6; $("secManual").value=14; $("secJR").value=9; $("errManual").value=3; $("errJR").value=0.7; $("costErr").value=0; $("labour").value=0; calc();
+      $("shareOut").hidden = true;
+    }
+
+    inputs.forEach(el=> el.addEventListener('input', calc));
+    $("copy").addEventListener('click', async()=>{
+      const box = $("shareOut"); box.hidden=false; calc();
+      try{ await navigator.clipboard.writeText(box.textContent); 
+        const b=$("copy"); const txt=b.textContent; b.textContent='Copied!'; setTimeout(()=>b.textContent=txt,1600);
+      }catch(e){ /* no-op */ }
+    });
+    $("reset").addEventListener('click', reset);
+
+    presetBtns.forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const data = JSON.parse(btn.dataset.preset);
+        $("herd").value = data.herd; $("sessions").value = data.sessions; $("secManual").value = data.secManual; $("secJR").value = data.secJR; $("errManual").value = data.errManual; $("errJR").value = data.errJR; calc();
+      });
+    });
+
+    // Init
+    calc();
+  </script>
+</body>
+</html>
